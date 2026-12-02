@@ -130,11 +130,13 @@ setset SearchGraphs(
          i != degree_constraints->end(); ++i)
       dc.setConstraint(i->first, &i->second);
     dd.zddSubset(dc);
+    dd.zddReduce();
   }
 
   if (num_edges != NULL) {
     SizeConstraint sc(g.edgeSize(), num_edges);
     dd.zddSubset(sc);
+    dd.zddReduce();
   }
 
   FrontierBasedSearch fbs(g, num_comps, no_loop);
