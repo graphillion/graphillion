@@ -84,6 +84,16 @@ int Range::saturationPoint(int reachableMax) const {
                                            this->step_, reachableMax);
 }
 
+int Range::foldPoint(int reachableMax) const {
+  return tdzdd::linearRangeFoldPoint(this->min_, this->max_,
+                                     this->step_, reachableMax);
+}
+
+int Range::foldPeriod(int reachableMax) const {
+  return tdzdd::linearRangeFoldPeriod(this->min_, this->max_,
+                                      this->step_, reachableMax);
+}
+
 setset SearchGraphs(
     const vector<edge_t>& graph,
     const vector<vector<vertex_t> >* vertex_groups,

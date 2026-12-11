@@ -37,6 +37,27 @@ inline int linearRangeSaturationPoint(int min, int max, int step,
     return (step == 1 && max >= reachableMax) ? min : reachableMax;
 }
 
+// The upper bound of {min, min + step, ..., <= max} cannot bite on degrees
+// up to reachableMax.
+inline bool linearRangeFolds(int min, int max, int step, int reachableMax) {
+    if (max >= reachableMax) return true;  // also keeps INT_MAX from overflowing
+    int last = min + (max - min) / step * step;
+    return last + step > reachableMax;
+}
+
+// The step - 1 degrees below min are outside the range, like the off-step
+// degrees above it, so the cycle can start there and use fewer counter values.
+inline int linearRangeFoldPoint(int min, int max, int step,
+                                int reachableMax) {
+    if (!linearRangeFolds(min, max, step, reachableMax)) return reachableMax;
+    return min - step + 1 > 0 ? min - step + 1 : 0;
+}
+
+inline int linearRangeFoldPeriod(int min, int max, int step,
+                                 int reachableMax) {
+    return linearRangeFolds(min, max, step, reachableMax) ? step : 1;
+}
+
 struct IntSubset {
     virtual ~IntSubset() {
     }
@@ -59,6 +80,17 @@ struct IntSubset {
     /// counter cannot grow past reachableMax anyway.
     virtual int saturationPoint(int reachableMax) const {
         return reachableMax;
+    }
+
+    /// Fold point k and period p: for reachable d >= k,
+    /// contains(d) == contains(k + (d - k) % p). DegreeConstraint uses them
+    /// in place of saturationPoint() only when it is built with fold = true.
+    virtual int foldPoint(int reachableMax) const {
+        return saturationPoint(reachableMax);
+    }
+
+    virtual int foldPeriod(int /*reachableMax*/) const {
+        return 1;
     }
 };
 
@@ -87,6 +119,14 @@ public:
 
     int saturationPoint(int reachableMax) const {
         return linearRangeSaturationPoint(min, max, step, reachableMax);
+    }
+
+    int foldPoint(int reachableMax) const {
+        return linearRangeFoldPoint(min, max, step, reachableMax);
+    }
+
+    int foldPeriod(int reachableMax) const {
+        return linearRangeFoldPeriod(min, max, step, reachableMax);
     }
 };
 

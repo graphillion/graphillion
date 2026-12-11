@@ -40,6 +40,8 @@ class Range : public tdzdd::IntSubset {
   int lowerBound() const;
   int upperBound() const;
   int saturationPoint(int reachableMax) const;
+  int foldPoint(int reachableMax) const;
+  int foldPeriod(int reachableMax) const;
 
  private:
   int min_;
