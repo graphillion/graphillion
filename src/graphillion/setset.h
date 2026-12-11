@@ -224,7 +224,9 @@ class setset {
       int num_comps,
       bool no_loop,
       const setset* search_space,
-      const std::vector<linear_constraint_t>* linear_constraints);
+      const std::vector<linear_constraint_t>* linear_constraints,
+      bool degree_parity_first,
+      bool num_edges_first);
   friend setset SearchRegularGraphs(
       const std::vector<edge_t> &edges,
       const int degree_lower,

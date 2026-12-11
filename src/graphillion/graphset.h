@@ -57,7 +57,9 @@ setset SearchGraphs(
     int num_comps = -1,  // not including vertex_groups
     bool no_loop = false,
     const setset* search_space = NULL,
-    const std::vector<linear_constraint_t>* linear_constraints = NULL);
+    const std::vector<linear_constraint_t>* linear_constraints = NULL,
+    bool degree_parity_first = false,
+    bool num_edges_first = false);
 
 setset SearchDirectedCycles(const std::vector<edge_t>& digraph,
                             const setset* search_space);

@@ -2034,7 +2034,9 @@ static PyObject* graphset_graphs(PyObject*, PyObject* args, PyObject* kwds) {
   static char s6[] = "no_loop";
   static char s7[] = "search_space";
   static char s8[] = "linear_constraints";
-  static char* kwlist[9] = {s1, s2, s3, s4, s5, s6, s7, s8, NULL};
+  static char s9[] = "degree_parity_first";
+  static char s10[] = "num_edges_first";
+  static char* kwlist[11] = {s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, NULL};
   PyObject* graph_obj = NULL;
   PyObject* vertex_groups_obj = NULL;
   PyObject* degree_constraints_obj = NULL;
@@ -2042,13 +2044,16 @@ static PyObject* graphset_graphs(PyObject*, PyObject* args, PyObject* kwds) {
   int num_comps = -1, no_loop = 0;
   PyObject* search_space_obj = NULL;
   PyObject* linear_constraints_obj = NULL;
+  int degree_parity_first = 0;
+  int num_edges_first = 0;
 
   try {
     setset ss;
-    if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|OOOiiOO", kwlist, &graph_obj,
+    if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|OOOiiOOii", kwlist, &graph_obj,
                                     &vertex_groups_obj, &degree_constraints_obj,
                                     &num_edges_obj, &num_comps, &no_loop,
-                                    &search_space_obj, &linear_constraints_obj))
+                                    &search_space_obj, &linear_constraints_obj,
+                                    &degree_parity_first, &num_edges_first))
       return NULL;
 
     vector<pair<string, string> > graph;
@@ -2105,7 +2110,8 @@ static PyObject* graphset_graphs(PyObject*, PyObject* args, PyObject* kwds) {
 
     ss = SearchGraphs(graph, vertex_groups, degree_constraints, num_edges,
                             num_comps, no_loop, search_space,
-                            linear_constraints);
+                            linear_constraints, degree_parity_first,
+                            num_edges_first);
     RETURN_NEW_SETSET(ss);
   } CATCH_ALL(NULL);
   return NULL; // never come here

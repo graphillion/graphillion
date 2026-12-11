@@ -94,6 +94,20 @@ int Range::foldPeriod(int reachableMax) const {
                                       this->step_, reachableMax);
 }
 
+// Sets `parity` to the even (odd) degrees up to `degree` and returns true
+// when the degrees in [0, degree] that `c` allows are all even (odd).
+static bool parityRange(const Range& c, int degree, Range* parity) {
+  bool even = false, odd = false;
+  for (int x = 0; x <= degree; ++x) {
+    if (!c.contains(x)) continue;
+    if (x % 2 == 0) even = true;
+    else odd = true;
+  }
+  if (even == odd) return false;
+  *parity = Range(odd ? 1 : 0, degree + 1, 2);
+  return true;
+}
+
 setset SearchGraphs(
     const vector<edge_t>& graph,
     const vector<vector<vertex_t> >* vertex_groups,
@@ -102,7 +116,9 @@ setset SearchGraphs(
     int num_comps,
     bool no_loop,
     const setset* search_space,
-    const vector<linear_constraint_t>* linear_constraints) {
+    const vector<linear_constraint_t>* linear_constraints,
+    bool degree_parity_first,
+    bool num_edges_first) {
   //assert(static_cast<size_t>(setset::num_elems()) == graph.size());
 
   Graph g;
@@ -139,8 +155,44 @@ setset SearchGraphs(
     g.update();
   }
 
+  if (num_edges != NULL && num_edges_first) {
+    SizeConstraint sc(g.edgeSize(), num_edges);
+    dd.zddSubset(sc);
+    dd.zddReduce();
+  }
+
   DegreeConstraint dc(g);
   if (degree_constraints != NULL) {
+    // Subset first by the parities of the constraints (one bit per vertex),
+    // unless no parity is fixed or the parities equal the constraints.
+    if (degree_parity_first) {
+      map<vertex_t, int> degree;
+      for (vector<edge_t>::const_iterator e = graph.begin(); e != graph.end(); ++e) {
+        ++degree[e->first];
+        ++degree[e->second];
+      }
+      map<vertex_t, Range> parity;
+      bool covers = true;
+      for (map<vertex_t, Range>::const_iterator i = degree_constraints->begin();
+           i != degree_constraints->end(); ++i) {
+        int d = degree[i->first];
+        Range p;
+        bool fixed = parityRange(i->second, d, &p);
+        if (fixed) parity[i->first] = p;
+        for (int x = 0; x <= d; ++x)
+          if (i->second.contains(x) != (!fixed || p.contains(x)))
+            covers = false;
+      }
+      if (!parity.empty() && !covers) {
+        DegreeConstraint pc(g, 0, true, true);  // with fold
+        for (map<vertex_t, Range>::const_iterator i = parity.begin();
+             i != parity.end(); ++i)
+          pc.setConstraint(i->first, &i->second);
+        dd.zddSubset(pc);
+        dd.zddReduce();
+      }
+    }
+
     for (map<vertex_t, Range>::const_iterator i = degree_constraints->begin();
          i != degree_constraints->end(); ++i)
       dc.setConstraint(i->first, &i->second);
@@ -148,7 +200,7 @@ setset SearchGraphs(
     dd.zddReduce();
   }
 
-  if (num_edges != NULL) {
+  if (num_edges != NULL && !num_edges_first) {
     SizeConstraint sc(g.edgeSize(), num_edges);
     dd.zddSubset(sc);
     dd.zddReduce();
