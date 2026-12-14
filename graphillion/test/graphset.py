@@ -399,6 +399,42 @@ class TestGraphSet(unittest.TestCase):
                                                  ([(5, 6)], (1, 7))])
         self.assertEqual(len(gs), 2)
 
+    def test_degree_parity_first(self):
+        # 3x3 grid, in which vertex 5 has degree 4
+        GraphSet.set_universe([(1, 2), (1, 4), (2, 3), (2, 5), (3, 6), (4, 5),
+                               (4, 7), (5, 6), (5, 8), (6, 9), (7, 8), (8, 9)])
+        vertices = range(1, 10)
+        zero_or_two = range(0, 3, 2)
+        even = range(0, 5, 2)
+        odd = range(1, 5, 2)
+        cases = [
+            # T-join: the parities equal the constraints
+            {'degree_constraints':
+             dict((v, odd if v in (1, 9) else even) for v in vertices)},
+            # cycles: {0, 2} is not all the even degrees of vertex 5
+            {'vertex_groups': [[]],
+             'degree_constraints': dict((v, zero_or_two) for v in vertices)},
+            # paths from 1 to 9 with 4 or 6 edges
+            {'vertex_groups': [[1, 9]], 'no_loop': True,
+             'num_edges': range(4, 7, 2),
+             'degree_constraints':
+             dict((v, 1 if v in (1, 9) else zero_or_two) for v in vertices)},
+            # matchings with 3 or 4 edges: no parity is fixed
+            {'num_edges': range(3, 5),
+             'degree_constraints': dict((v, range(2)) for v in vertices)},
+            # the parities of some vertices are fixed
+            {'num_edges': range(5, 8),
+             'degree_constraints': {1: 1, 5: even, 9: range(1, 3)}},
+        ]
+        for c in cases:
+            expected = GraphSet.graphs(**c)
+            self.assertTrue(len(expected) > 0)
+            for parity in (False, True):
+                for first in (False, True):
+                    gs = GraphSet.graphs(degree_parity_first=parity,
+                                         num_edges_first=first, **c)
+                    self.assertEqual(gs, expected)
+
     def test_show_messages(self):
         a = GraphSet.show_messages()
         b = GraphSet.show_messages(True)

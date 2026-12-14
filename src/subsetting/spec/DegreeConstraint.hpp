@@ -24,6 +24,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <cassert>
 #include <cstring>
 #include <iostream>
@@ -41,9 +42,32 @@ class DegreeConstraint: public PodArrayDdSpec<DegreeConstraint,int16_t,2> {
 
     Graph const& graph;
     std::vector<IntSubset const*> constraints;
+    std::vector<int> reachable_;  // per-vertex incident-edge count
+    // Per-vertex saturation cap: the DP stops incrementing the counter
+    // once it reaches caps[v]. Defaults to reachable_[v] (a no-op cap,
+    // since the counter cannot grow past it anyway).
+    std::vector<Mate> caps;
+    // With fold, the counter cycles through [caps[v], caps[v] + periods[v]);
+    // otherwise periods[v] is 1 and the counter stops at caps[v].
+    std::vector<Mate> periods;
     int const n;
     int const mateSize;
     bool const lookahead;
+    bool const fold;
+
+    void setCap(int v, IntSubset const* c) {
+        int r = reachable_[v];
+        int s = !c ? r : fold ? c->foldPoint(r) : c->saturationPoint(r);
+        caps[v] = static_cast<Mate>(std::min(s, r));
+        periods[v] = static_cast<Mate>(
+                (fold && c && s < r) ? std::max(1, c->foldPeriod(r)) : 1);
+    }
+
+    Mate increment(Mate w, int v) const {
+        ++w;
+        if (w >= caps[v] + periods[v]) w -= periods[v];
+        return w;
+    }
 
     void shiftMate(Mate* mate, int d) const {
         assert(d >= 0);
@@ -67,15 +91,25 @@ class DegreeConstraint: public PodArrayDdSpec<DegreeConstraint,int16_t,2> {
     }
 
 public:
-    DegreeConstraint(Graph const& graph, IntSubset const* c = 0, bool lookahead = true)
+    DegreeConstraint(Graph const& graph, IntSubset const* c = 0,
+                     bool lookahead = true, bool fold = false)
             : graph(graph), n(graph.edgeSize()),
-              mateSize(graph.maxFrontierSize()), lookahead(lookahead) {
+              mateSize(graph.maxFrontierSize()), lookahead(lookahead),
+              fold(fold) {
         setArraySize(mateSize);
 
         int m = graph.vertexSize();
-        constraints.resize(m + 1);
+        reachable_.assign(m + 1, 0);
+        for (int a = 0; a < n; ++a) {
+            Graph::EdgeInfo const& ei = graph.edgeInfo(a);
+            ++reachable_[ei.v1];
+            ++reachable_[ei.v2];
+        }
+        constraints.assign(m + 1, c);
+        caps.resize(m + 1);
+        periods.resize(m + 1);
         for (int v = 1; v <= m; ++v) {
-            constraints[v] = c;
+            setCap(v, c);
         }
     }
 
@@ -83,10 +117,11 @@ public:
         if (v < 1 || graph.vertexSize() < v) throw std::runtime_error(
                 "ERROR: Vertex number is out of range");
         constraints[v] = c;
+        setCap(v, c);
     }
 
     void setConstraint(std::string v, IntSubset const* c) {
-        constraints[graph.getVertex(v)] = c;
+        setConstraint(graph.getVertex(v), c);
     }
 
     int getRoot(Mate* mate) const {
@@ -109,8 +144,8 @@ public:
         if (take) {
             if (!takable(c1, w1, e.v1final)) return 0;
             if (!takable(c2, w2, e.v2final)) return 0;
-            if (c1) ++w1;
-            if (c2) ++w2;
+            if (c1) w1 = increment(w1, e.v1);
+            if (c2) w2 = increment(w2, e.v2);
         }
         else {
             if (!leavable(c1, w1, e.v1final)) return 0;

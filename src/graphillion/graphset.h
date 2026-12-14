@@ -39,6 +39,9 @@ class Range : public tdzdd::IntSubset {
   bool contains(int x) const;
   int lowerBound() const;
   int upperBound() const;
+  int saturationPoint(int reachableMax) const;
+  int foldPoint(int reachableMax) const;
+  int foldPeriod(int reachableMax) const;
 
  private:
   int min_;
@@ -54,7 +57,9 @@ setset SearchGraphs(
     int num_comps = -1,  // not including vertex_groups
     bool no_loop = false,
     const setset* search_space = NULL,
-    const std::vector<linear_constraint_t>* linear_constraints = NULL);
+    const std::vector<linear_constraint_t>* linear_constraints = NULL,
+    bool degree_parity_first = false,
+    bool num_edges_first = false);
 
 setset SearchDirectedCycles(const std::vector<edge_t>& digraph,
                             const setset* search_space);

@@ -1849,7 +1849,8 @@ class GraphSet(object):
 
     @staticmethod
     def graphs(vertex_groups=None, degree_constraints=None, num_edges=None,
-               no_loop=False, graphset=None, linear_constraints=None):
+               no_loop=False, graphset=None, linear_constraints=None,
+               degree_parity_first=False, num_edges_first=False):
         """Returns a GraphSet with graphs under given constraints.
 
         This is the base method for specific graph classes, e.g.,
@@ -1904,6 +1905,16 @@ class GraphSet(object):
             between 1.5 and 2.0, e.g., `[(1, 2), (2, 3), (3, 6)]` or
             `[(1, 2), (2, 5), (5, 6)]`.
             See graphillion/test/graphset.py in detail.
+
+          degree_parity_first: Optional.  True or False.  If True,
+            graphs are first selected by the parities of
+            `degree_constraints`, e.g., even degrees for
+            `range(0, 3, 2)`.  This may change the construction time,
+            but not the result.
+
+          num_edges_first: Optional.  True or False.  If True,
+            `num_edges` is applied before `degree_constraints`.  This
+            may change the construction time, but not the result.
 
         Returns:
           A new GraphSet object.
@@ -1975,7 +1986,9 @@ class GraphSet(object):
                                   degree_constraints=dc, num_edges=ne,
                                   num_comps=nc, no_loop=no_loop,
                                   search_space=ss,
-                                  linear_constraints=lc)
+                                  linear_constraints=lc,
+                                  degree_parity_first=degree_parity_first,
+                                  num_edges_first=num_edges_first)
         return GraphSet(ss)
 
     @staticmethod
